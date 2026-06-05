@@ -1,0 +1,613 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: AeroTrust Zero-Trust Drone Fleet Telemetry API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: drones
+    description: Drone asset management
+  - name: fleet
+    description: Fleet status and telemetry
+  - name: sessions
+    description: Flight session management
+  - name: alerts
+    description: Security alerts and anomalies
+  - name: commands
+    description: Command override operations
+  - name: simulation
+    description: Attack simulation
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /drones:
+    get:
+      operationId: listDrones
+      tags: [drones]
+      summary: List all registered drones
+      responses:
+        "200":
+          description: List of drones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Drone"
+    post:
+      operationId: registerDrone
+      tags: [drones]
+      summary: Register a new drone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DroneInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drone"
+
+  /drones/{id}:
+    get:
+      operationId: getDrone
+      tags: [drones]
+      summary: Get drone by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Drone details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drone"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateDrone
+      tags: [drones]
+      summary: Update drone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DroneUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drone"
+    delete:
+      operationId: deleteDrone
+      tags: [drones]
+      summary: Delete a drone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /fleet/status:
+    get:
+      operationId: getFleetStatus
+      tags: [fleet]
+      summary: Get live status of all active fleet assets
+      responses:
+        "200":
+          description: Fleet status array
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FleetAssetStatus"
+
+  /fleet/summary:
+    get:
+      operationId: getFleetSummary
+      tags: [fleet]
+      summary: Get fleet health summary counts
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetSummary"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List flight sessions
+      parameters:
+        - name: droneId
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlightSession"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new flight session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightSession"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get flight session by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightSession"
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update session status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionUpdate"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightSession"
+
+  /telemetry:
+    get:
+      operationId: listTelemetry
+      tags: [sessions]
+      summary: Get telemetry logs for a session
+      parameters:
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Telemetry entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TelemetryEntry"
+
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List security alerts
+      parameters:
+        - name: droneId
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: resolved
+          in: query
+          required: false
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: Alerts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityAlert"
+
+  /alerts/{id}/resolve:
+    patch:
+      operationId: resolveAlert
+      tags: [alerts]
+      summary: Resolve a security alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resolved alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityAlert"
+
+  /commands/override:
+    post:
+      operationId: triggerCommandOverride
+      tags: [commands]
+      summary: Trigger emergency command override (dual-signature)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommandOverrideInput"
+      responses:
+        "200":
+          description: Command queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandResult"
+
+  /simulation/start:
+    post:
+      operationId: startAttackSimulation
+      tags: [simulation]
+      summary: Start a GPS spoofing attack simulation on a drone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationInput"
+      responses:
+        "200":
+          description: Simulation started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+
+  /simulation/stop:
+    post:
+      operationId: stopAttackSimulation
+      tags: [simulation]
+      summary: Stop active attack simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationStopInput"
+      responses:
+        "200":
+          description: Simulation stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    Drone:
+      type: object
+      required: [id, modelType, registrationStatus, createdAt]
+      properties:
+        id:
+          type: string
+        hardwareTpmId:
+          type: ["string", "null"]
+        modelType:
+          type: string
+        assignedOperatorId:
+          type: ["string", "null"]
+        registrationStatus:
+          type: string
+          enum: [ACTIVE, INACTIVE, MAINTENANCE, DECOMMISSIONED]
+        createdAt:
+          type: string
+
+    DroneInput:
+      type: object
+      required: [modelType]
+      properties:
+        modelType:
+          type: string
+        hardwareTpmId:
+          type: ["string", "null"]
+        assignedOperatorId:
+          type: ["string", "null"]
+        registrationStatus:
+          type: string
+          enum: [ACTIVE, INACTIVE, MAINTENANCE, DECOMMISSIONED]
+
+    DroneUpdate:
+      type: object
+      properties:
+        modelType:
+          type: string
+        hardwareTpmId:
+          type: ["string", "null"]
+        assignedOperatorId:
+          type: ["string", "null"]
+        registrationStatus:
+          type: string
+          enum: [ACTIVE, INACTIVE, MAINTENANCE, DECOMMISSIONED]
+
+    FleetAssetStatus:
+      type: object
+      required: [droneId, modelType, safetyStatus, isUnderAttack]
+      properties:
+        droneId:
+          type: string
+        modelType:
+          type: string
+        safetyStatus:
+          type: string
+          enum: [VALID, ANOMALY, DISCONNECTED, MESH_FALLBACK]
+        latestLat:
+          type: ["number", "null"]
+        latestLon:
+          type: ["number", "null"]
+        altitudeGps:
+          type: ["number", "null"]
+        activeSessionId:
+          type: ["integer", "null"]
+        lastSeen:
+          type: ["string", "null"]
+        anomalyScore:
+          type: ["number", "null"]
+        isUnderAttack:
+          type: boolean
+        attackType:
+          type: ["string", "null"]
+
+    FleetSummary:
+      type: object
+      required: [total, active, anomaly, disconnected, meshFallback, alertsUnresolved]
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        anomaly:
+          type: integer
+        disconnected:
+          type: integer
+        meshFallback:
+          type: integer
+        alertsUnresolved:
+          type: integer
+
+    FlightSession:
+      type: object
+      required: [id, droneId, statusState, createdAt]
+      properties:
+        id:
+          type: integer
+        droneId:
+          type: string
+        scheduledStart:
+          type: ["string", "null"]
+        actualStart:
+          type: ["string", "null"]
+        actualEnd:
+          type: ["string", "null"]
+        statusState:
+          type: string
+          enum: [SCHEDULED, IN_FLIGHT, COMPLETED, ABORTED, ANOMALY]
+        createdAt:
+          type: string
+
+    SessionInput:
+      type: object
+      required: [droneId]
+      properties:
+        droneId:
+          type: string
+        scheduledStart:
+          type: ["string", "null"]
+
+    SessionUpdate:
+      type: object
+      properties:
+        statusState:
+          type: string
+          enum: [SCHEDULED, IN_FLIGHT, COMPLETED, ABORTED, ANOMALY]
+        actualStart:
+          type: ["string", "null"]
+        actualEnd:
+          type: ["string", "null"]
+
+    TelemetryEntry:
+      type: object
+      required: [id, flightSessionId, timestamp, latitude, longitude]
+      properties:
+        id:
+          type: integer
+        flightSessionId:
+          type: integer
+        timestamp:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        altitudeGps:
+          type: ["number", "null"]
+        accelX:
+          type: ["number", "null"]
+        accelY:
+          type: ["number", "null"]
+        accelZ:
+          type: ["number", "null"]
+        cryptoNonce:
+          type: ["integer", "null"]
+        isValidPhysics:
+          type: boolean
+        anomalyScore:
+          type: ["number", "null"]
+
+    SecurityAlert:
+      type: object
+      required: [id, droneId, alertType, severity, message, resolved, createdAt]
+      properties:
+        id:
+          type: integer
+        droneId:
+          type: string
+        sessionId:
+          type: ["integer", "null"]
+        alertType:
+          type: string
+          enum: [GPS_SPOOF, NONCE_REPLAY, KINEMATIC_ANOMALY, SIGNAL_LOSS, MESH_FALLBACK]
+        severity:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+        message:
+          type: string
+        resolved:
+          type: boolean
+        createdAt:
+          type: string
+
+    CommandOverrideInput:
+      type: object
+      required: [droneId, sessionId, actionVector, primaryAuthToken, coSigningAuthToken]
+      properties:
+        droneId:
+          type: string
+        sessionId:
+          type: integer
+        actionVector:
+          type: string
+          enum: [RETURN_TO_HOME, TERMINATE_FLIGHT, LOITER, EMERGENCY_LAND]
+        primaryAuthToken:
+          type: string
+        coSigningAuthToken:
+          type: string
+
+    CommandResult:
+      type: object
+      required: [commandId, executionStatus, timestamp]
+      properties:
+        commandId:
+          type: string
+        executionStatus:
+          type: string
+        timestamp:
+          type: string
+
+    SimulationInput:
+      type: object
+      required: [droneId]
+      properties:
+        droneId:
+          type: string
+        attackType:
+          type: string
+          enum: [GPS_SPOOF, REPLAY_ATTACK, SIGNAL_JAM]
+
+    SimulationStopInput:
+      type: object
+      required: [droneId]
+      properties:
+        droneId:
+          type: string
+
+    SimulationResult:
+      type: object
+      required: [droneId, status, message]
+      properties:
+        droneId:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
